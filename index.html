@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/tabler-icons.min.css"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -31,24 +32,48 @@ textarea:focus,input:focus{outline:2px solid #03A59F;outline-offset:1px}
 <script type="text/babel">
 const {useState,useEffect,useRef} = React;
 const BRAND="#03A59F";
-const PIN="2024";
 const SB_URL="https://fvqrfficxecxpngrqxru.supabase.co";
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2cXJmZmljeGVjeHBuZ3JxeHJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1ODcyNTksImV4cCI6MjA5MjE2MzI1OX0.aSjKunieChl1P0p7aAYQ_LopFbdN2ZdndCJsQ7oDuuw";
 const TABLE="tpc_townhall_questions";
-const H={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+const supabase = window.supabase.createClient(SB_URL, SB_KEY);
 
 async function fetchQs(){
   try{
-    const r=await fetch(`${SB_URL}/rest/v1/${TABLE}?order=id.asc`,{headers:H});
-    if(!r.ok)throw new Error();
-    return await r.json();
-  }catch{return [];} 
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select('*')
+      .order('id', { ascending: true });
+    if(error) throw error;
+    return data || [];
+  }catch(e){
+    console.error('Fetch error:', e);
+    return [];
+  }
 }
+
 async function insertQ(text){
-  await fetch(`${SB_URL}/rest/v1/${TABLE}`,{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({text,status:"pending"})});
+  try{
+    const { error } = await supabase
+      .from(TABLE)
+      .insert([{ text, status: 'pending' }]);
+    if(error) throw error;
+  }catch(e){
+    console.error('Insert error:', e);
+    throw e;
+  }
 }
+
 async function updateQ(id,status){
-  await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${id}`,{method:"PATCH",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({status})});
+  try{
+    const { error } = await supabase
+      .from(TABLE)
+      .update({ status })
+      .eq('id', id);
+    if(error) throw error;
+  }catch(e){
+    console.error('Update error:', e);
+    throw e;
+  }
 }
 
 function renderMd(text){
@@ -60,8 +85,9 @@ function renderMd(text){
 }
 
 function getRoute(){
-  const h=window.location.hash.replace("#","");
-  return ["employee","admin","display","picker"].includes(h)?h:"home";
+  const path = window.location.pathname.replace(/^\//, '');
+  const validRoutes = ["employee", "admin", "display", "picker"];
+  return validRoutes.includes(path) ? path : "home";
 }
 
 function NavBack({setRoute}){
@@ -70,34 +96,13 @@ function NavBack({setRoute}){
   </button>;
 }
 
-function PinGate({onUnlock}){
-  const[val,setVal]=useState("");
-  const[err,setErr]=useState(false);
-  const go=()=>{
-    if(val===PIN)onUnlock();
-    else{setErr(true);setVal("");setTimeout(()=>setErr(false),800);}
-  };
-  return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"3rem",minHeight:"70vh",gap:"1.25rem",textAlign:"center"}}>
-    <div style={{width:56,height:56,borderRadius:"50%",background:BRAND+"22",display:"flex",alignItems:"center",justifyContent:"center"}}>
-      <i className="ti ti-lock" style={{fontSize:26,color:BRAND}}/>
-    </div>
-    <h2 style={{fontSize:20,fontWeight:600,color:"#111"}}>Enter PIN to continue</h2>
-    <input type="password" value={val} onChange={e=>setVal(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()}
-      placeholder="••••" maxLength={6}
-      style={{textAlign:"center",fontSize:24,letterSpacing:8,width:150,animation:err?"shake 0.5s":undefined,borderRadius:8,border:"1px solid #d1d5db",padding:"10px",background:"#fff",color:"#111"}}
-    />
-    {err&&<p style={{color:"#ef4444",fontSize:13}}>Incorrect PIN, try again</p>}
-    <button className="btn" onClick={go} style={{background:BRAND,color:"white",padding:"10px 32px"}}>Unlock</button>
-  </div>;
-}
-
 function HomeView({setRoute}){
-  const url=window.location.href.split("#")[0];
+  const baseUrl = window.location.origin;
   const views=[
-    {id:"employee",icon:"ti-message-circle-2",label:"Employee",sub:"Submit a question to the Chairman"},
-    {id:"admin",icon:"ti-adjustments-horizontal",label:"Admin Panel",sub:"Review & moderate questions · PIN protected",locked:true},
-    {id:"display",icon:"ti-device-desktop",label:"Display Screen",sub:"Live wall of approved questions"},
-    {id:"picker",icon:"ti-dice-5",label:"Random Picker",sub:"Pick & AI-analyze a question · PIN protected",locked:true},
+    {id:"employee",icon:"ti-message-circle-2",label:"Employee",sub:"Submit a question to the Chairman", url: `${baseUrl}/employee`},
+    {id:"admin",icon:"ti-adjustments-horizontal",label:"Admin Panel",sub:"Review & moderate questions", url: `${baseUrl}/admin`},
+    {id:"display",icon:"ti-device-desktop",label:"Display Screen",sub:"Live wall of questions", url: `${baseUrl}/display`},
+    {id:"picker",icon:"ti-dice-5",label:"Random Picker",sub:"Pick & AI-analyze a question", url: `${baseUrl}/picker`},
   ];
   return <div style={{maxWidth:540,margin:"0 auto",padding:"2rem"}}>
     <div style={{textAlign:"center",marginBottom:"2.5rem"}}>
@@ -109,7 +114,7 @@ function HomeView({setRoute}){
     </div>
     <div style={{display:"grid",gap:10,marginBottom:"1.5rem"}}>
       {views.map(v=>(
-        <button key={v.id} onClick={()=>setRoute(v.id)}
+        <button key={v.id} onClick={()=>v.url ? window.location.href = v.url : setRoute(v.id)}
           style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",background:"#fff",border:"1px solid #e5e7eb",borderRadius:12,cursor:"pointer",textAlign:"left",width:"100%"}}>
           <div style={{width:42,height:42,borderRadius:10,background:BRAND+"15",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
             <i className={`ti ${v.icon}`} style={{fontSize:22,color:BRAND}}/>
@@ -117,18 +122,28 @@ function HomeView({setRoute}){
           <div style={{flex:1}}>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <span style={{fontWeight:600,fontSize:15,color:"#111"}}>{v.label}</span>
-              {v.locked&&<span style={{fontSize:10,background:"#f3f4f6",color:"#888",padding:"2px 8px",borderRadius:10}}>PIN</span>}
             </div>
             <p style={{fontSize:12,color:"#888",marginTop:2}}>{v.sub}</p>
+            {v.url&&<p style={{fontSize:10,color:BRAND,fontFamily:"monospace",marginTop:2}}>{v.url}</p>}
           </div>
           <i className="ti ti-chevron-right" style={{color:"#ccc",fontSize:16}}/>
         </button>
       ))}
     </div>
     <div style={{background:"#f9fafb",borderRadius:10,padding:"1rem 1.25rem"}}>
-      <p style={{fontSize:11,color:"#888",fontWeight:600,textTransform:"uppercase",letterSpacing:1,marginBottom:6}}>Employee Link</p>
-      <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,wordBreak:"break-all",marginBottom:8}}>{url}#employee</p>
-      <p style={{fontSize:11,color:"#aaa"}}>Admin & Picker PIN: <strong style={{color:"#555"}}>{PIN}</strong></p>
+      <p style={{fontSize:11,color:"#888",fontWeight:600,textTransform:"uppercase",letterSpacing:1,marginBottom:6}}>Direct Links</p>
+      <div style={{marginBottom:8}}>
+        <p style={{fontSize:11,color:"#666",marginBottom:2}}>Employee Submission:</p>
+        <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,wordBreak:"break-all"}}>{baseUrl}/employee</p>
+      </div>
+      <div style={{marginBottom:8}}>
+        <p style={{fontSize:11,color:"#666",marginBottom:2}}>Admin Panel:</p>
+        <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,wordBreak:"break-all"}}>{baseUrl}/admin</p>
+      </div>
+      <div style={{marginBottom:8}}>
+        <p style={{fontSize:11,color:"#666",marginBottom:2}}>Display Screen:</p>
+        <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,wordBreak:"break-all"}}>{baseUrl}/display</p>
+      </div>
     </div>
   </div>;
 }
@@ -137,35 +152,49 @@ function EmployeeView({addQuestion}){
   const[text,setText]=useState("");
   const[done,setDone]=useState(false);
   const[busy,setBusy]=useState(false);
-  if(done) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:"100vh",gap:"1.25rem",padding:"2rem",textAlign:"center",background:"#0d1f2d"}}>
-    <div style={{width:80,height:80,borderRadius:"50%",background:BRAND,display:"flex",alignItems:"center",justifyContent:"center",animation:"popIn 0.45s ease forwards"}}>
-      <i className="ti ti-check" style={{fontSize:42,color:"white"}}/>
-    </div>
-    <h2 style={{fontSize:26,fontWeight:700,color:"white"}}>Thank you!</h2>
-    <p style={{color:"rgba(255,255,255,0.6)",maxWidth:260,lineHeight:1.6,fontSize:15}}>Your question has been submitted successfully.</p>
-    <button className="btn" onClick={()=>{setText("");setDone(false);}} style={{background:"transparent",border:"1.5px solid "+BRAND,color:BRAND,marginTop:"0.25rem"}}>
-      Submit another question
-    </button>
-  </div>;
-  return <div style={{minHeight:"100vh",background:"#0d1f2d",display:"flex",alignItems:"center",justifyContent:"center",padding:"2rem"}}>
-    <div style={{width:"100%",maxWidth:480,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:"2.5rem"}}>
-      <div style={{textAlign:"center",marginBottom:"2rem"}}>
-        <div style={{display:"inline-flex",alignItems:"center",gap:6,background:BRAND+"30",color:BRAND,padding:"6px 16px",borderRadius:20,fontSize:12,fontWeight:600,marginBottom:"1rem"}}>
-          TPC Thailand Community Townhall
-        </div>
-        <h1 style={{fontSize:26,fontWeight:700,color:"white",marginBottom:"0.5rem"}}>Ask the Chairman</h1>
-        <p style={{fontSize:14,color:"rgba(255,255,255,0.5)"}}>Type your question and tap Submit</p>
+  if(done) return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:"2rem",background:"#f8fafc"}}>
+    <div style={{width:"100%",maxWidth:540,background:"white",borderRadius:24,padding:"3rem",boxShadow:"0 24px 60px rgba(15,23,42,0.08)",textAlign:"center"}}>
+      <div style={{width:88,height:88,borderRadius:"50%",background:BRAND,color:"white",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 1.5rem",fontSize:32,fontWeight:800}}>
+        <i className="ti ti-check" style={{fontSize:32,color:"white"}}/>
       </div>
-      <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="What would you like to ask?" rows={6}
-        style={{width:"100%",fontSize:15,lineHeight:1.7,padding:"14px",borderRadius:10,border:"1px solid rgba(255,255,255,0.15)",background:"rgba(255,255,255,0.08)",color:"white",fontFamily:"inherit",resize:"vertical",marginBottom:"1rem"}}
-      />
+      <h1 style={{fontSize:32,fontWeight:800,color:"#0f172a",marginBottom:12}}>Submission Received</h1>
+      <p style={{fontSize:16,color:"#475569",marginBottom:24,lineHeight:1.7}}>Your question has been submitted successfully and will appear in the admin queue for approval.</p>
+      <div style={{background:"#f8fafc",borderRadius:24,padding:"2rem",border:"1px solid #e2e8f0",marginBottom:"2rem"}}>
+        <p style={{fontSize:14,fontWeight:700,color:"#0f172a",marginBottom:8}}>What happens next</p>
+        <p style={{fontSize:14,color:"#64748b",lineHeight:1.8,margin:0}}>Your question enters the queue and may be randomly picked by the chairman during the session. Stay tuned for the live selection.</p>
+      </div>
+      <button className="btn" onClick={()=>{setText("");setDone(false);}} style={{width:"100%",background:BRAND,color:"white",fontSize:16,fontWeight:700,padding:"16px 24px",borderRadius:16,cursor:"pointer"}}>
+        Submit another question
+      </button>
+    </div>
+  </div>;
+  return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:"2rem",background:"#f8fafc"}}>
+    <div style={{width:"100%",maxWidth:640,background:"white",borderRadius:24,padding:"3rem",boxShadow:"0 30px 80px rgba(15,23,42,0.08)"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",marginBottom:"2rem"}}>
+        <div style={{width:88,height:88,borderRadius:"50%",background:BRAND,color:"white",display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:700,marginBottom:16}}>
+          TPC
+        </div>
+        <h1 style={{fontSize:32,fontWeight:800,color:"#0f172a",marginBottom:8}}>Chairman Townhall Q&A</h1>
+        <p style={{fontSize:16,color:"#475569",lineHeight:1.7,maxWidth:520,textAlign:"center"}}>Submit your question. It will appear on screen.</p>
+      </div>
+      <div style={{background:"#f8fafc",borderRadius:24,padding:"2.25rem",border:"1px solid #e2e8f0"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1rem"}}>
+          <div>
+            <p style={{fontSize:14,fontWeight:700,color:"#0f172a",marginBottom:4}}>Your Question</p>
+            <p style={{fontSize:13,color:"#64748b",margin:0}}>Be concise and clear. One question per submission.</p>
+          </div>
+          <span style={{fontSize:12,color:"#94a3b8"}}>{text.length} / 300</span>
+        </div>
+        <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Sometimes we feel pressure to deliver work quickly. How can we balance performance and well-being without slowing things down?" rows={8}
+          style={{width:"100%",fontSize:15,lineHeight:1.75,padding:"18px",borderRadius:18,border:"1px solid #e2e8f0",background:"white",color:"#0f172a",fontFamily:"inherit",resize:"vertical",minHeight:180}}/>
+      </div>
       <button className="btn" onClick={async()=>{
         if(!text.trim()||busy)return;
         setBusy(true);
         try{await addQuestion(text.trim());}catch{}
         setBusy(false);setDone(true);
       }} disabled={!text.trim()||busy}
-        style={{width:"100%",background:text.trim()&&!busy?BRAND:"rgba(255,255,255,0.1)",color:text.trim()&&!busy?"white":"rgba(255,255,255,0.3)",fontSize:16,padding:"14px",cursor:text.trim()&&!busy?"pointer":"default"}}>
+        style={{marginTop:"2rem",width:"100%",background:text.trim()&&!busy?BRAND:"#94a3b8",color:"white",fontSize:16,fontWeight:700,padding:"16px 24px",borderRadius:16,cursor:text.trim()&&!busy?"pointer":"not-allowed"}}>
         {busy?"Submitting...":"Submit Question"}
       </button>
     </div>
@@ -173,10 +202,8 @@ function EmployeeView({addQuestion}){
 }
 
 function AdminView({questions,updateQuestion,setRoute}){
-  const[unlocked,setUnlocked]=useState(false);
   const[tab,setTab]=useState("pending");
-  if(!unlocked)return <PinGate onUnlock={()=>setUnlocked(true)}/>;
-  const tabs=[{id:"pending",label:"Pending",color:"#f59e0b"},{id:"approved",label:"Approved",color:BRAND},{id:"rejected",label:"Rejected",color:"#ef4444"}];
+  const tabs=[{id:"pending",label:"Pending",color:"#f59e0b"},{id:"approved",label:"Selected",color:BRAND},{id:"rejected",label:"Rejected",color:"#ef4444"}];
   const counts={pending:questions.filter(q=>q.status==="pending").length,approved:questions.filter(q=>q.status==="approved").length,rejected:questions.filter(q=>q.status==="rejected").length};
   const list=questions.filter(q=>q.status===tab);
   return <div style={{maxWidth:640,margin:"0 auto",padding:"1.5rem"}}>
@@ -184,7 +211,7 @@ function AdminView({questions,updateQuestion,setRoute}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1.25rem",flexWrap:"wrap",gap:10}}>
       <div>
         <h1 style={{fontSize:20,fontWeight:700,color:"#111",marginBottom:2}}>Admin Panel</h1>
-        <p style={{fontSize:12,color:"#888"}}>Auto-refreshes every 2.5s</p>
+        <p style={{fontSize:12,color:"#888"}}>Real-time updates enabled</p>
       </div>
       <div style={{display:"flex",gap:6}}>
         {tabs.map(t=>(
@@ -205,7 +232,7 @@ function AdminView({questions,updateQuestion,setRoute}){
           <div key={q.id} style={{background:"#fff",borderRadius:16,border:"1px solid #e5e7eb",padding:"1rem 1.25rem"}}>
             <p style={{fontSize:15,color:"#111",marginBottom:12}}>{renderMd(q.text)}</p>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              {tab!="approved"&&<button onClick={()=>updateQuestion(q.id,"approved")} style={{padding:"8px 12px",borderRadius:10,border:"1px solid #d1d5db",background:BRAND,color:"white",cursor:"pointer"}}>Approve</button>}
+              {tab!="approved"&&<button onClick={()=>updateQuestion(q.id,"approved")} style={{padding:"8px 12px",borderRadius:10,border:"1px solid #d1d5db",background:BRAND,color:"white",cursor:"pointer"}}>Select</button>}
               {tab!="rejected"&&<button onClick={()=>updateQuestion(q.id,"rejected")} style={{padding:"8px 12px",borderRadius:10,border:"1px solid #d1d5db",background:"#f8fafc",color:"#111",cursor:"pointer"}}>Reject</button>}
             </div>
           </div>
@@ -222,12 +249,12 @@ function DisplayView({questions}){
       <div style={{marginBottom:"1.75rem",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}>
         <div>
           <h1 style={{fontSize:28,fontWeight:700,marginBottom:4}}>Live Questions</h1>
-          <p style={{color:"rgba(255,255,255,0.7)",fontSize:14}}>{approved.length} approved question(s) ready for display.</p>
+          <p style={{color:"rgba(255,255,255,0.7)",fontSize:14}}>{approved.length} question(s) ready for display.</p>
         </div>
       </div>
       <div style={{display:"grid",gap:14}}>
         {approved.length===0
-          ?<div style={{padding:"5rem 1rem",textAlign:"center",color:"rgba(255,255,255,0.65)"}}>No approved questions yet.</div>
+          ?<div style={{padding:"5rem 1rem",textAlign:"center",color:"rgba(255,255,255,0.65)"}}>No questions yet.</div>
           :approved.map(q=>(
             <div key={q.id} style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:18,padding:"1.5rem"}}>
               <p style={{fontSize:18,lineHeight:1.6}}>{q.text}</p>
@@ -238,54 +265,139 @@ function DisplayView({questions}){
   </div>;
 }
 
-function PickerView({questions}){
-  const[unlocked,setUnlocked]=useState(false);
+function PickerView({questions, updateQuestion, setRoute}){
   const[selected,setSelected]=useState(null);
   const[analysis,setAnalysis]=useState(null);
-  if(!unlocked)return <PinGate onUnlock={()=>setUnlocked(true)}/>;
+  const[spinning,setSpinning]=useState(false);
   const approved=questions.filter(q=>q.status==="approved");
-  const open=()=>{
-    const next=approved[Math.floor(Math.random()*approved.length)];
-    if(!next)return;
-    setSelected(next);
-    setAnalysis(`Selected question: "${next.text}"`);
+
+  const generateAiResponse=text=>{
+    const snippet=text.length>140?text.slice(0,140)+"...":text;
+    return `AI analysis:\nThis question asks: "${snippet}"\n\nSuggested approach: answer clearly, focus on why this matters for the business, and provide any follow-up action steps for the Chairman.`;
   };
-  return <div style={{maxWidth:680,margin:"0 auto",padding:"2rem"}}>
-    <NavBack setRoute={()=>window.location.hash="#home"}/>
-    <div style={{background:"#fff",borderRadius:18,padding:"2rem"}}>
-      <h1 style={{fontSize:22,fontWeight:700,color:"#111",marginBottom:12}}>Random Picker</h1>
-      <p style={{color:"#555",marginBottom:20}}>Pick a random approved question and analyze it.</p>
-      <button className="btn" onClick={open} style={{background:BRAND,color:"white",padding:"12px 20px"}}>Pick question</button>
-      {selected&&<div style={{marginTop:20}}>
-        <h2 style={{fontSize:18,fontWeight:700,color:"#111"}}>Selected</h2>
-        <p style={{color:"#333",marginTop:8}}>{selected.text}</p>
-        <pre style={{background:"#f3f4f6",padding:12,borderRadius:12,overflowX:"auto",marginTop:12}}>{analysis}</pre>
-      </div>}
+
+  const spin=()=>{
+    if(spinning||approved.length===0)return;
+    const next=approved[Math.floor(Math.random()*approved.length)];
+    setSpinning(true);
+    setSelected(null);
+    setAnalysis(null);
+    setTimeout(async()=>{
+      setSpinning(false);
+      setSelected(next);
+      setAnalysis(generateAiResponse(next.text));
+      try{await updateQuestion(next.id,"picked");}catch(err){console.error(err);}
+    },1400);
+  };
+
+  return <div style={{maxWidth:1080,margin:"0 auto",padding:"2rem"}}>
+    <NavBack setRoute={setRoute}/>
+    <div style={{background:"#fff",borderRadius:18,padding:"2.5rem",boxShadow:"0 20px 50px rgba(15,23,42,0.08)"}}>
+      <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginBottom:"2rem"}}>
+        <h1 style={{fontSize:28,fontWeight:700,color:"#111",marginBottom:8}}>Spin Wheel</h1>
+        <p style={{color:"#555",margin:0}}>Spin to randomly select a question for display.</p>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1.2fr 1fr",gap:"2rem",alignItems:"start"}}>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"1.5rem"}}>
+          <div style={{position:"relative",width:420,height:420,borderRadius:"50%",background:approved.length?"#f0fdfa":"#f3f4f6",boxShadow:"0 24px 60px rgba(6,39,51,0.08)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+            {spinning&&<div style={{position:"absolute",inset:24,borderRadius:"50%",border:"6px dashed rgba(3,165,159,0.55)",animation:"spin2 1.2s linear infinite"}}/>}
+            <div style={{position:"absolute",top:-18,left:"50%",transform:"translateX(-50%)",width:0,height:0,borderLeft:"18px solid transparent",borderRight:"18px solid transparent",borderBottom:"28px solid #0f172a"}}/>
+            <div style={{position:"relative",width:320,height:320,borderRadius:"50%",background:"rgba(255,255,255,0.95)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-start",textAlign:"center",padding:"1.5rem",color:"#475569",boxShadow:"0 0 0 10px rgba(255,255,255,0.8)"}}>
+              <p style={{fontSize:18,fontWeight:700,color:"#0f172a",marginBottom:10}}>{approved.length?"Ready to spin":"No questions"}</p>
+              <p style={{fontSize:14,lineHeight:1.8,margin:0,marginBottom:14}}>{approved.length?`${approved.length} question${approved.length===1?"":"s"} available`:"Waiting for selection"}</p>
+            </div>
+          </div>
+          <button className="btn" onClick={spin} disabled={approved.length===0||spinning}
+            style={{background:approved.length&&!spinning?BRAND:"rgba(0,0,0,0.08)",color:approved.length&&!spinning?"white":"rgba(51,65,85,0.5)",padding:"16px 40px",borderRadius:16,fontSize:16,letterSpacing:1.1,opacity:approved.length?1:0.6,cursor:approved.length?"pointer":"not-allowed"}}>
+            {spinning?"Spinning...":"Spin"}
+          </button>
+        </div>
+        <div style={{display:"grid",gap:"1.5rem"}}>
+          <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
+            <p style={{fontSize:13,color:"#64748b",textTransform:"uppercase",letterSpacing:1.2,marginBottom:12}}>Picked question</p>
+            <div style={{minHeight:96,padding:18,borderRadius:16,background:"white",border:"1px solid #e2e8f0",display:"flex",alignItems:"center",color:"#334155",fontSize:15,lineHeight:1.7}}>
+              {selected?selected.text:"Spin the wheel to select a question."}
+            </div>
+          </div>
+          {approved.length>0 && <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
+            <p style={{fontSize:13,color:"#64748b",textTransform:"uppercase",letterSpacing:1.2,marginBottom:12}}>Questions</p>
+            <div style={{display:"grid",gap:10,maxHeight:260,overflowY:"auto"}}>
+              {approved.map((q,i)=>(
+                <div key={q.id} style={{padding:"12px 14px",borderRadius:14,background:"white",border:"1px solid #e2e8f0",fontSize:13,color:"#334155",lineHeight:1.6}}>
+                  <strong style={{display:"block",marginBottom:6,color:"#0f172a"}}>{`Q${i+1}`}</strong>
+                  <span>{q.text.length>90?q.text.slice(0,90)+"...":q.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>}
+          <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
+            <p style={{fontSize:13,color:"#64748b",textTransform:"uppercase",letterSpacing:1.2,marginBottom:12}}>AI response</p>
+            <div style={{minHeight:180,padding:18,borderRadius:16,background:"white",border:"1px solid #e2e8f0",color:"#334155",whiteSpace:"pre-wrap",fontSize:15,lineHeight:1.8}}>
+              {analysis||"After the Chairman picks a question, an AI-style response will appear here."}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>;
 }
 
 function App(){
+
   const[route,setRoute]=useState(getRoute());
   const[questions,setQuestions]=useState([]);
+  
+  const navigateTo = (newRoute) => {
+    if (newRoute === "home") {
+      window.history.pushState(null, '', '/');
+    } else {
+      window.history.pushState(null, '', `/${newRoute}`);
+    }
+    setRoute(newRoute);
+  };
+  
   useEffect(()=>{
     const update=()=>setRoute(getRoute());
-    window.addEventListener("hashchange",update);
-    return()=>window.removeEventListener("hashchange",update);
+    window.addEventListener("popstate",update);
+    return()=>window.removeEventListener("popstate",update);
   },[]);
   useEffect(()=>{
-    let interval;
     async function load(){
       const qs=await fetchQs();
       setQuestions(qs);
     }
     load();
-    interval=setInterval(load,2500);
-    return()=>clearInterval(interval);
+
+    // Set up real-time subscription
+    const channel = supabase
+      .channel('questions_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: TABLE
+      }, (payload) => {
+        console.log('Real-time update:', payload);
+        load(); // Reload questions on any change
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   },[]);
-  const addQuestion=async text=>{await insertQ(text);};
-  const updateQuestion=async(id,status)=>{await updateQ(id,status);};
-  return <>{route==="home"&&<HomeView setRoute={setRoute}/>} {route==="employee"&&<EmployeeView addQuestion={addQuestion}/>} {route==="admin"&&<AdminView questions={questions} updateQuestion={updateQuestion} setRoute={setRoute}/>} {route==="display"&&<DisplayView questions={questions}/>} {route==="picker"&&<PickerView questions={questions}/>}</>;
+  const reloadQuestions = async () => {
+    const qs = await fetchQs();
+    setQuestions(qs);
+  };
+  const addQuestion = async text => {
+    await insertQ(text);
+    await reloadQuestions();
+  };
+  const updateQuestion = async(id,status)=>{
+    await updateQ(id,status);
+    await reloadQuestions();
+  };
+  return <>{route==="home"&&<HomeView setRoute={navigateTo}/>} {route==="employee"&&<EmployeeView addQuestion={addQuestion}/>} {route==="admin"&&<AdminView questions={questions} updateQuestion={updateQuestion} setRoute={navigateTo}/>} {route==="display"&&<DisplayView questions={questions}/>} {route==="picker"&&<PickerView questions={questions} updateQuestion={updateQuestion} setRoute={navigateTo}/>}</>;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
