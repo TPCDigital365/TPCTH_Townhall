@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TPC Thailand Community Townhall</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#111}
+input,textarea,button{font-family:inherit}
+textarea:focus,input:focus{outline:2px solid #03A59F;outline-offset:1px}
+@keyframes popIn{0%{transform:scale(0.4);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes spin2{to{transform:rotate(360deg)}}
+.dq{animation:fadeUp 0.55s ease forwards;opacity:0}
+.live-dot{animation:blink 1.6s ease infinite}
+.spin{animation:spin2 1s linear infinite;display:inline-block}
+.btn{cursor:pointer;border:none;border-radius:10px;font-size:15px;font-weight:500;padding:11px 24px;transition:opacity 0.2s}
+.btn:active{opacity:0.8}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:1.25rem}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef} = React;
+const BRAND="#03A59F";
+const PIN="2024";
+const SB_URL="https://fvqrfficxecxpngrqxru.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2cXJmZmljeGVjeHBuZ3JxeHJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1ODcyNTksImV4cCI6MjA5MjE2MzI1OX0.aSjKunieChl1P0p7aAYQ_LopFbdN2ZdndCJsQ7oDuuw";
+const TABLE="tpc_townhall_questions";
+const H={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+
+async function fetchQs(){
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/${TABLE}?order=id.asc`,{headers:H});
+    if(!r.ok)throw new Error();
+    return await r.json();
+  }catch{return [];}
+}
+async function insertQ(text){
+  await fetch(`${SB_URL}/rest/v1/${TABLE}`,{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({text,status:"pending"})});
+}
+async function updateQ(id,status){
+  await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${id}`,{method:"PATCH",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({status})});
+}
+
+function renderMd(text){
+  return text.split(/(\*\*[^*]+\*\*)/g).map((p,i)=>
+    p.startsWith("**")&&p.endsWith("**")
+      ?React.createElement("strong",{key:i,style:{fontWeight:600}},p.slice(2,-2))
+      :React.createElement("span",{key:i},p)
+  );
+}
+
+function getRoute(){
+  const h=window.location.hash.replace("#","");
+  return["employee","admin","display","picker"].includes(h)?h:"home";
+}
+
+function NavBack({setRoute}){
+  return <button onClick={()=>setRoute("home")} style={{display:"flex",alignItems:"center",gap:6,background:"transparent",border:"none",color:"#666",fontSize:13,cursor:"pointer",padding:"0.5rem 0",marginBottom:"1rem"}}>
+    <i className="ti ti-arrow-left"/> Home
+  </button>;
+}
+
+function PinGate({onUnlock}){
+  const[val,setVal]=useState("");
+  const[err,setErr]=useState(false);
+  const go=()=>{
+    if(val===PIN)onUnlock();
+    else{setErr(true);setVal("");setTimeout(()=>setErr(false),800);}
+  };
+  return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"3rem",minHeight:"70vh",gap:"1.25rem",textAlign:"center"}}>
+    <div style={{width:56,height:56,borderRadius:"50%",background:BRAND+"22",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <i className="ti ti-lock" style={{fontSize:26,color:BRAND}}/>
+    </div>
+    <h2 style={{fontSize:20,fontWeight:600,color:"#111"}}>Enter PIN to continue</h2>
+    <input type="password" value={val} onChange={e=>setVal(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()}
+      placeholder="••••" maxLength={6}
+      style={{textAlign:"center",fontSize:24,letterSpacing:8,width:150,animation:err?"shake 0.5s":undefined,borderRadius:8,border:"1px solid #d1d5db",padding:"10px",background:"#fff",color:"#111"}}
+    />
+    {err&&<p style={{color:"#ef4444",fontSize:13}}>Incorrect PIN, try again</p>}
+    <button className="btn" onClick={go} style={{background:BRAND,color:"white",padding:"10px 32px"}}>Unlock</button>
+  </div>;
+}
+
+function HomeView({setRoute}){
+  const url=window.location.href.split("#")[0];
+  const views=[
+    {id:"employee",icon:"ti-message-circle-2",label:"Employee",sub:"Submit a question to the Chairman"},
+    {id:"admin",icon:"ti-adjustments-horizontal",label:"Admin Panel",sub:"Review & moderate questions · PIN protected",locked:true},
+    {id:"display",icon:"ti-device-desktop",label:"Display Screen",sub:"Live wall of approved questions"},
+    {id:"picker",icon:"ti-dice-5",label:"Random Picker",sub:"Pick & AI-analyze a question · PIN protected",locked:true},
+  ];
+  return <div style={{maxWidth:540,margin:"0 auto",padding:"2rem"}}>
+    <div style={{textAlign:"center",marginBottom:"2.5rem"}}>
+      <div style={{display:"inline-flex",alignItems:"center",gap:8,background:BRAND+"20",color:BRAND,padding:"6px 16px",borderRadius:20,fontSize:12,fontWeight:600,marginBottom:"1rem"}}>
+        <i className="ti ti-building-community"/> TPC Thailand Community
+      </div>
+      <h1 style={{fontSize:28,fontWeight:700,color:"#111",marginBottom:"0.5rem"}}>Townhall Q&A</h1>
+      <p style={{fontSize:14,color:"#666"}}>Interactive Q&A system for the Chairman session</p>
+    </div>
+    <div style={{display:"grid",gap:10,marginBottom:"1.5rem"}}>
+      {views.map(v=>(
+        <button key={v.id} onClick={()=>setRoute(v.id)}
+          style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",background:"#fff",border:"1px solid #e5e7eb",borderRadius:12,cursor:"pointer",textAlign:"left",width:"100%"}}>
+          <div style={{width:42,height:42,borderRadius:10,background:BRAND+"15",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+            <i className={`ti ${v.icon}`} style={{fontSize:22,color:BRAND}}/>
+          </div>
+          <div style={{flex:1}}>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <span style={{fontWeight:600,fontSize:15,color:"#111"}}>{v.label}</span>
+              {v.locked&&<span style={{fontSize:10,background:"#f3f4f6",color:"#888",padding:"2px 8px",borderRadius:10}}>PIN</span>}
+            </div>
+            <p style={{fontSize:12,color:"#888",marginTop:2}}>{v.sub}</p>
+          </div>
+          <i className="ti ti-chevron-right" style={{color:"#ccc",fontSize:16}}/>
+        </button>
+      ))}
+    </div>
+    <div style={{background:"#f9fafb",borderRadius:10,padding:"1rem 1.25rem"}}>
+      <p style={{fontSize:11,color:"#888",fontWeight:600,textTransform:"uppercase",letterSpacing:1,marginBottom:6}}>Employee Link</p>
+      <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,wordBreak:"break-all",marginBottom:8}}>{url}#employee</p>
+      <p style={{fontSize:11,color:"#aaa"}}>Admin & Picker PIN: <strong style={{color:"#555"}}>{PIN}</strong></p>
+    </div>
+  </div>;
+}
+
+function EmployeeView({addQuestion}){
+  const[text,setText]=useState("");
+  const[done,setDone]=useState(false);
+  const[busy,setBusy]=useState(false);
+  if(done) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:"100vh",gap:"1.25rem",padding:"2rem",textAlign:"center",background:"#0d1f2d"}}>
+    <div style={{width:80,height:80,borderRadius:"50%",background:BRAND,display:"flex",alignItems:"center",justifyContent:"center",animation:"popIn 0.45s ease forwards"}}>
+      <i className="ti ti-check" style={{fontSize:42,color:"white"}}/>
+    </div>
+    <h2 style={{fontSize:26,fontWeight:700,color:"white"}}>Thank you!</h2>
+    <p style={{color:"rgba(255,255,255,0.6)",maxWidth:260,lineHeight:1.6,fontSize:15}}>Your question has been submitted successfully.</p>
+    <button className="btn" onClick={()=>{setText("");setDone(false);}} style={{background:"transparent",border:"1.5px solid "+BRAND,color:BRAND,marginTop:"0.25rem"}}>
+      Submit another question
+    </button>
+  </div>;
+  return <div style={{minHeight:"100vh",background:"#0d1f2d",display:"flex",alignItems:"center",justifyContent:"center",padding:"2rem"}}>
+    <div style={{width:"100%",maxWidth:480,background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:"2.5rem"}}>
+      <div style={{textAlign:"center",marginBottom:"2rem"}}>
+        <div style={{display:"inline-flex",alignItems:"center",gap:6,background:BRAND+"30",color:BRAND,padding:"6px 16px",borderRadius:20,fontSize:12,fontWeight:600,marginBottom:"1rem"}}>
+          TPC Thailand Community Townhall
+        </div>
+        <h1 style={{fontSize:26,fontWeight:700,color:"white",marginBottom:"0.5rem"}}>Ask the Chairman</h1>
+        <p style={{fontSize:14,color:"rgba(255,255,255,0.5)"}}>Type your question and tap Submit</p>
+      </div>
+      <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="What would you like to ask?" rows={6}
+        style={{width:"100%",fontSize:15,lineHeight:1.7,padding:"14px",borderRadius:10,border:"1px solid rgba(255,255,255,0.15)",background:"rgba(255,255,255,0.08)",color:"white",fontFamily:"inherit",resize:"vertical",marginBottom:"1rem"}}
+      />
+      <button className="btn" onClick={async()=>{
+        if(!text.trim()||busy)return;
+        setBusy(true);
+        try{await addQuestion(text.trim());}catch{}
+        setBusy(false);setDone(true);
+      }} disabled={!text.trim()||busy}
+        style={{width:"100%",background:text.trim()&&!busy?BRAND:"rgba(255,255,255,0.1)",color:text.trim()&&!busy?"white":"rgba(255,255,255,0.3)",fontSize:16,padding:"14px",cursor:text.trim()&&!busy?"pointer":"default"}}>
+        {busy?"Submitting...":"Submit Question"}
+      </button>
+    </div>
+  </div>;
+}
+
+function AdminView({questions,updateQuestion,setRoute}){
+  const[unlocked,setUnlocked]=useState(false);
+  const[tab,setTab]=useState("pending");
+  if(!unlocked)return <PinGate onUnlock={()=>setUnlocked(true)}/>;
+  const tabs=[{id:"pending",label:"Pending",color:"#f59e0b"},{id:"approved",label:"Approved",color:BRAND},{id:"rejected",label:"Rejected",color:"#ef4444"}];
+  const counts={pending:questions.filter(q=>q.status==="pending").length,approved:questions.filter(q=>q.status==="approved").length,rejected:questions.filter(q=>q.status==="rejected").length};
+  const list=questions.filter(q=>q.status===tab);
+  return <div style={{maxWidth:640,margin:"0 auto",padding:"1.5rem"}}>
+    <NavBack setRoute={setRoute}/>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1.25rem",flexWrap:"wrap",gap:10}}>
+      <div>
+        <h1 style={{fontSize:20,fontWeight:700,color:"#111",marginBottom:2}}>Admin Panel</h1>
+        <p style={{fontSize:12,color:"#888"}}>Auto-refreshes every 2.5s</p>
+      </div>
+      <div style={{display:"flex",gap:6}}>
+        {tabs.map(t=>(
+          <button key={t.id} onClick={()=>setTab(t.id)}
+            style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:20,border:tab===t.id?`1.5px solid ${t.color}`:"1px solid #e5e7eb",background:tab===t.id?t.color+"15":"transparent",cursor:"pointer",fontSize:13,color:tab===t.id?"#111":"#888",fontWeight:tab===t.id?600:400}}>
+            <span style={{width:6,height:6,borderRadius:"50%",background:t.color}}/>{t.label} <span style={{color:"#bbb"}}>{counts[t.id]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    {list.length===0
+      ?<div style={{textAlign:"center",padding:"4rem 2rem",color:"#bbb"}}>
+        <i className="ti ti-inbox" style={{fontSize:48,display:"block",marginBottom:"0.75rem"}}/>
+        <p style={{fontSize:14}}>No {tab} questions</p>
+      </div>
+      :<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {list.map((q,i)=>(
+          <div key={q.id} className="card">
+            <div style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+              <span style={{fontSize:12,color:"#bbb",fontWeight:600,minWidth:22,paddingTop:3}}>#{i+1}</span>
+              <p style={{flex:1,fontSize:15,color:"#111",lineHeight:1.7}}>{q.text}</p>
+            </div>
+            <div style={{display:"flex",justifyContent:"flex-end",gap:7,marginTop:"0.75rem"}}>
+              {tab==="pending"&&<>
+                <button className="btn" onClick={()=>updateQuestion(q.id,"rejected")} style={{background:"transparent",border:"1px solid #ef444450",color:"#ef4444",padding:"6px 14px",borderRadius:7,fontSize:13}}>
+                  <i className="ti ti-x"/> Reject
+                </button>
+                <button className="btn" onClick={()=>updateQuestion(q.id,"approved")} style={{background:BRAND,color:"white",padding:"6px 14px",borderRadius:7,fontSize:13}}>
+                  <i className="ti ti-check"/> Approve
+                </button>
+              </>}
+              {tab==="approved"&&<>
+                <button className="btn" onClick={()=>updateQuestion(q.id,"pending")} style={{background:"transparent",border:"1px solid #e5e7eb",color:"#666",padding:"6px 14px",borderRadius:7,fontSize:13}}>Move to Pending</button>
+                <button className="btn" onClick={()=>updateQuestion(q.id,"rejected")} style={{background:"transparent",border:"1px solid #ef444450",color:"#ef4444",padding:"6px 14px",borderRadius:7,fontSize:13}}>Reject</button>
+              </>}
+              {tab==="rejected"&&
+                <button className="btn" onClick={()=>updateQuestion(q.id,"pending")} style={{background:"transparent",border:"1px solid #e5e7eb",color:"#666",padding:"6px 14px",borderRadius:7,fontSize:13}}>Move to Pending</button>
+              }
+            </div>
+          </div>
+        ))}
+      </div>
+    }
+  </div>;
+}
+
+function DisplayView({questions}){
+  const approved=questions.filter(q=>q.status==="approved");
+  return <div style={{minHeight:"100vh",background:"#060f1d",padding:"2.5rem"}}>
+    <style>{`.dq{animation:fadeUp 0.55s ease forwards;opacity:0}.live-dot{animation:blink 1.6s ease infinite}`}</style>
+    <div style={{textAlign:"center",marginBottom:"2.5rem"}}>
+      <div style={{display:"inline-flex",alignItems:"center",gap:10,marginBottom:"0.75rem"}}>
+        <span className="live-dot" style={{width:8,height:8,borderRadius:"50%",background:BRAND,display:"inline-block"}}/>
+        <span style={{color:BRAND,fontSize:12,fontWeight:600,letterSpacing:3,textTransform:"uppercase"}}>Live Questions</span>
+        <span className="live-dot" style={{width:8,height:8,borderRadius:"50%",background:BRAND,display:"inline-block"}}/>
+      </div>
+      <h1 style={{color:"white",fontSize:30,fontWeight:700,marginBottom:"0.75rem"}}>TPC Thailand Community Townhall</h1>
+      <div style={{width:48,height:3,background:BRAND,borderRadius:2,margin:"0 auto"}}/>
+    </div>
+    {approved.length===0
+      ?<div style={{textAlign:"center",color:"rgba(255,255,255,0.22)",paddingTop:"5rem"}}>
+        <i className="ti ti-message-dots" style={{fontSize:72,display:"block",marginBottom:"1rem"}}/>
+        <p style={{fontSize:18}}>Waiting for approved questions...</p>
+      </div>
+      :<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16,maxWidth:1200,margin:"0 auto"}}>
+        {approved.map((q,i)=>(
+          <div key={q.id} className="dq" style={{background:"rgba(3,165,159,0.07)",border:"1px solid rgba(3,165,159,0.22)",borderRadius:14,padding:"1.5rem",animationDelay:`${Math.min(i,12)*0.06}s`}}>
+            <div style={{width:32,height:32,borderRadius:"50%",background:BRAND,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:600,color:"white",marginBottom:"0.875rem"}}>{i+1}</div>
+            <p style={{color:"rgba(255,255,255,0.9)",fontSize:16,lineHeight:1.85}}>{q.text}</p>
+          </div>
+        ))}
+      </div>
+    }
+  </div>;
+}
+
+function PickerView({questions,setRoute}){
+  const[unlocked,setUnlocked]=useState(false);
+  const[spinning,setSpinning]=useState(false);
+  const[displayed,setDisplayed]=useState(null);
+  const[picked,setPicked]=useState(null);
+  const[analysis,setAnalysis]=useState("");
+  const[analyzing,setAnalyzing]=useState(false);
+  const timerRef=useRef(null);
+  const approved=questions.filter(q=>q.status==="approved");
+  useEffect(()=>()=>clearTimeout(timerRef.current),[]);
+  if(!unlocked)return <PinGate onUnlock={()=>setUnlocked(true)}/>;
+
+  const analyzeQ=async(text)=>{
+    setAnalyzing(true);setAnalysis("");
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:800,
+          messages:[{role:"user",content:`คำถามนี้ถูกถามโดยพนักงานในงาน TPC Thailand Community Townhall:\n\n"${text}"\n\nกรุณาวิเคราะห์คำถามนี้เป็นภาษาไทย โดยตอบใน 3 หัวข้อ:\n**1. ใจความสำคัญ:** สรุปสั้นๆ\n**2. ประเด็นที่ต้องการทราบ:** พนักงานต้องการทราบเรื่องอะไร\n**3. แนวทางสำหรับ Chairman:** แนะนำประเด็นที่ควรพูดถึง\n\nตอบภาษาไทยเท่านั้น กระชับ ชัดเจน`}]})
+      });
+      const d=await res.json();
+      setAnalysis(d.content?.map(c=>c.text||"").join("")||"ไม่สามารถวิเคราะห์ได้");
+    }catch{setAnalysis("ไม่สามารถเชื่อมต่อ AI ได้ในขณะนี้");}
+    setAnalyzing(false);
+  };
+
+  const spin=()=>{
+    if(spinning||approved.length===0)return;
+    setPicked(null);setAnalysis("");setSpinning(true);
+    const total=28+Math.floor(Math.random()*10);
+    const finalIdx=Math.floor(Math.random()*approved.length);
+    let step=0;
+    const tick=()=>{
+      step++;
+      const delay=55+Math.pow(step/total,2.2)*500;
+      if(step>=total){
+        const final=approved[finalIdx];
+        setDisplayed(final);setPicked(final);setSpinning(false);
+        analyzeQ(final.text);
+      }else{
+        setDisplayed(approved[Math.floor(Math.random()*approved.length)]);
+        timerRef.current=setTimeout(tick,delay);
+      }
+    };
+    tick();
+  };
+
+  return <div style={{maxWidth:620,margin:"0 auto",padding:"1.5rem"}}>
+    <NavBack setRoute={setRoute}/>
+    <div style={{textAlign:"center",marginBottom:"1.75rem"}}>
+      <h1 style={{fontSize:22,fontWeight:700,color:"#111",marginBottom:6}}>Random Question Picker</h1>
+      <p style={{fontSize:13,color:"#888"}}>{approved.length} question{approved.length!==1?"s":""} in the pool</p>
+    </div>
+    <div style={{background:picked?BRAND+"10":"#f9fafb",border:`${picked?"2px":"1px"} solid ${picked?BRAND:"#e5e7eb"}`,borderRadius:16,padding:"2rem",minHeight:140,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"1.5rem",transition:"all 0.4s",textAlign:"center"}}>
+      {displayed
+        ?<p style={{fontSize:19,fontWeight:picked?600:400,color:"#111",lineHeight:1.75}}>{displayed.text}</p>
+        :<p style={{color:"#bbb",fontSize:14}}>Press Spin to randomly pick an approved question</p>
+      }
+    </div>
+    {picked&&<div style={{textAlign:"center",marginBottom:"1rem"}}>
+      <span style={{display:"inline-flex",alignItems:"center",gap:6,background:BRAND+"15",color:BRAND,padding:"5px 14px",borderRadius:20,fontSize:12,fontWeight:600}}>
+        <i className="ti ti-check-circle"/> Question Selected
+      </span>
+    </div>}
+    <div style={{textAlign:"center",marginBottom:"1.75rem"}}>
+      <button className="btn" onClick={spin} disabled={spinning||approved.length===0}
+        style={{background:spinning||approved.length===0?"#f3f4f6":BRAND,color:spinning||approved.length===0?"#aaa":"white",padding:"13px 52px",borderRadius:12,fontSize:17,cursor:spinning||approved.length===0?"default":"pointer"}}>
+        <i className={`ti ${spinning?"ti-loader-2 spin":"ti-dice-5"}`} style={{marginRight:8}}/>
+        {spinning?"Picking...":picked?"Spin Again":"Spin"}
+      </button>
+    </div>
+    {(analyzing||analysis)&&<div className="card">
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:"0.875rem",paddingBottom:"0.875rem",borderBottom:"1px solid #f0f0f0"}}>
+        <i className="ti ti-sparkles" style={{fontSize:18,color:BRAND}}/>
+        <span style={{fontSize:14,fontWeight:600,color:"#111"}}>AI Analysis</span>
+        <span style={{background:BRAND+"15",color:BRAND,fontSize:11,padding:"2px 10px",borderRadius:12,marginLeft:"auto",fontWeight:600}}>ภาษาไทย</span>
+      </div>
+      {analyzing
+        ?<div style={{display:"flex",alignItems:"center",gap:10,color:"#888"}}>
+          <i className="ti ti-loader-2 spin" style={{fontSize:18,color:BRAND}}/>
+          <span style={{fontSize:14}}>กำลังวิเคราะห์คำถาม...</span>
+        </div>
+        :<p style={{fontSize:14,lineHeight:2.1,color:"#111",whiteSpace:"pre-line"}}>{renderMd(analysis)}</p>
+      }
+    </div>}
+    {approved.length===0&&<div style={{textAlign:"center",padding:"1.5rem",background:"#f9fafb",borderRadius:10,marginTop:"0.5rem"}}>
+      <i className="ti ti-alert-circle" style={{fontSize:32,color:"#ccc",display:"block",marginBottom:"0.5rem"}}/>
+      <p style={{fontSize:13,color:"#888"}}>No approved questions yet. Open Admin Panel to approve some.</p>
+    </div>}
+  </div>;
+}
+
+function App(){
+  const[route,setRoute]=useState(getRoute);
+  const[questions,setQuestions]=useState([]);
+
+  const refresh=()=>fetchQs().then(setQuestions);
+
+  useEffect(()=>{refresh();},[]);
+  useEffect(()=>{
+    if(!["admin","display","picker"].includes(route))return;
+    const t=setInterval(refresh,2500);
+    return()=>clearInterval(t);
+  },[route]);
+  useEffect(()=>{try{window.location.hash=route;}catch{}},[route]);
+
+  const addQuestion=async(text)=>{
+    await insertQ(text);
+    await refresh();
+  };
+  const updateQuestion=async(id,status)=>{
+    await updateQ(id,status);
+    await refresh();
+  };
+
+  const p={questions,setRoute,addQuestion,updateQuestion};
+  if(route==="employee")return <EmployeeView {...p}/>;
+  if(route==="admin")return <AdminView {...p}/>;
+  if(route==="display")return <DisplayView {...p}/>;
+  if(route==="picker")return <PickerView {...p}/>;
+  return <HomeView {...p}/>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
