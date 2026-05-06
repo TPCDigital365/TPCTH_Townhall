@@ -20,6 +20,7 @@ textarea:focus,input:focus{outline:2px solid #03A59F;outline-offset:1px}
 @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
 @keyframes spin2{to{transform:rotate(360deg)}}
+@keyframes marquee{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 .dq{animation:fadeUp 0.55s ease forwards;opacity:0}
 .live-dot{animation:blink 1.6s ease infinite}
 .spin{animation:spin2 1s linear infinite;display:inline-block}
@@ -291,9 +292,11 @@ function PickerView({questions, updateQuestion, setRoute}){
     },1400);
   };
 
-  return <div style={{maxWidth:1080,margin:"0 auto",padding:"2rem"}}>
+  const shouldScroll = selected?.text?.length > 80;
+
+  return <div style={{minHeight:"100vh",width:"100%",padding:"1.5rem 2rem",background:"#eef4f7"}}>
     <NavBack setRoute={setRoute}/>
-    <div style={{background:"#fff",borderRadius:18,padding:"2.5rem",boxShadow:"0 20px 50px rgba(15,23,42,0.08)"}}>
+    <div style={{background:"#fff",borderRadius:18,padding:"2.5rem",boxShadow:"0 20px 50px rgba(15,23,42,0.08)",minHeight:"calc(100vh - 6rem)"}}>
       <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginBottom:"2rem"}}>
         <h1 style={{fontSize:28,fontWeight:700,color:"#111",marginBottom:8}}>Spin Wheel</h1>
         <p style={{color:"#555",margin:0}}>Spin to randomly select a question for display.</p>
@@ -316,8 +319,11 @@ function PickerView({questions, updateQuestion, setRoute}){
         <div style={{display:"grid",gap:"1.5rem"}}>
           <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
             <p style={{fontSize:13,color:"#64748b",textTransform:"uppercase",letterSpacing:1.2,marginBottom:12}}>Picked question</p>
-            <div style={{minHeight:96,padding:18,borderRadius:16,background:"white",border:"1px solid #e2e8f0",display:"flex",alignItems:"center",color:"#334155",fontSize:15,lineHeight:1.7}}>
-              {selected?selected.text:"Spin the wheel to select a question."}
+            <div style={{minHeight:96,padding:18,borderRadius:16,background:"white",border:"1px solid #e2e8f0",display:"flex",alignItems:"center",color:"#334155",fontSize:15,lineHeight:1.7,overflow:"hidden",position:"relative"}}>
+              {selected
+                ? <div style={shouldScroll ? {whiteSpace:"nowrap",display:"inline-block",paddingLeft:"100%",animation:"marquee 15s linear infinite"} : {display:"inline-block",whiteSpace:"normal",width:"100%"}}>{selected.text}</div>
+                : "Spin the wheel to select a question."
+              }
             </div>
           </div>
           {approved.length>0 && <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
