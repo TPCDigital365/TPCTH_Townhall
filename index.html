@@ -102,9 +102,14 @@ function NavBack({setRoute}){
 function HomeView({setRoute}){
   const employeeUrl="https://tpcth-townhall.vercel.app/employee";
   return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#0f172a"}}>
-    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:16}}>
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:20}}>
+      <img src="/TPC_BrandSig_V_RGB_FC.png" alt="TPC" style={{width:90,height:"auto"}}/>
+      <div style={{textAlign:"center"}}>
+        <h1 style={{fontSize:26,fontWeight:800,color:"white",margin:0,letterSpacing:0.5}}>TPC Thailand Community</h1>
+        <p style={{fontSize:16,color:"rgba(255,255,255,0.6)",margin:"4px 0 0",fontWeight:400}}>Townhall</p>
+      </div>
       <QRCodeDisplay url={employeeUrl} size={260} dark={true}/>
-      <p style={{fontSize:13,fontFamily:"monospace",color:BRAND,margin:0,wordBreak:"break-all"}}>{employeeUrl}</p>
+      <p style={{fontSize:12,fontFamily:"monospace",color:BRAND,margin:0,wordBreak:"break-all"}}>{employeeUrl}</p>
     </div>
   </div>;
 }
@@ -242,36 +247,23 @@ function DisplayView({questions}){
 }
 
 const TOPICS=[
-  {name:"Personal Reflection",color:"#8B5CF6",keywords:["feel","feeling","felt","personal","myself","experience","reflect","challenge","struggle","emotion","mindset","attitude","story","journey","difficult","hard","overcome","pressure","stress","balance","wellbeing","well-being","burnout","morale"]},
-  {name:"Vision & Direction",color:"#3B82F6",keywords:["vision","direction","future","goal","strategy","plan","where","heading","roadmap","destination","long-term","purpose","next","years","decade","aspire","aspiration","aim","objective","mission","north star"]},
-  {name:"Stewardship & Leadership",color:"#F97316",keywords:["leader","leadership","manage","management","team","people","guide","mentor","coach","culture","trust","empower","delegate","accountability","responsibility","steward","decision","authority","role model","example"]},
-  {name:"Tightship",color:"#EF4444",keywords:["cost","efficiency","lean","waste","budget","resource","tight","discipline","control","process","optimize","cut","reduce","productivity","output","performance","deliver","execution","operate","operation","frugal","spending"]},
-  {name:"AI",color:"#06B6D4",keywords:["ai","artificial intelligence","automation","technology","digital","machine learning","data","tech","robot","automate","algorithm","tool","software","system","platform","innovate","innovation","transform","disrupt","future of work","chatgpt","llm"]},
-  {name:"Impact & Business Strategy",color:"#22C55E",keywords:["impact","business","market","revenue","growth","compete","competition","customer","client","value","profit","margin","scale","expand","industry","position","brand","stakeholder","shareholder","invest","roi","result","outcome"]},
-  {name:"Self-cultivation",color:"#EAB308",keywords:["learn","learning","grow","growth","develop","development","skill","knowledge","read","study","improve","better","habit","practice","self","cultivation","education","training","upskill","career","potential","talent"]},
-  {name:"CCC",color:"#EC4899",keywords:["ccc","core","culture","value","principle","belief","commit","commitment","community","colleague","collaborate","cooperation","together","unity","spirit","ethos","norm","behavior","standard","expectation","character","code"]},
-  {name:"Attention to Intention",color:"#0f172a",keywords:["intention","purpose","why","reason","mean","meaning","mindful","mindfulness","deliberate","conscious","aware","awareness","focus","priority","choice","align","alignment","cause","intentional","genuine","authentic"]},
-  {name:"Forward-looking",color:"#7C3AED",keywords:["future","next","ahead","upcoming","trend","change","evolve","new","emerging","horizon","prepare","ready","opportunity","shift","anticipate","predict","forecast","disruption","adaptation","resilience","sustainable","sustainability"]}
+  {name:"Personal Reflection",definition:"Personal Reflection",color:"#8B5CF6",keywords:["feel","feeling","felt","personal","myself","experience","reflect","challenge","struggle","emotion","mindset","attitude","story","journey","difficult","hard","overcome","pressure","stress","balance","wellbeing","well-being","burnout","morale"]},
+  {name:"Vision & Direction",definition:"Vision & Direction",color:"#3B82F6",keywords:["vision","direction","future","goal","strategy","plan","where","heading","roadmap","destination","long-term","purpose","next","years","decade","aspire","aspiration","aim","objective","mission","north star"]},
+  {name:"Stewardship & Leadership",definition:"Stewardship & Leadership",color:"#F97316",keywords:["leader","leadership","manage","management","team","people","guide","mentor","coach","culture","trust","empower","delegate","accountability","responsibility","steward","decision","authority","role model","example"]},
+  {name:"Tightship",definition:"Tightship",color:"#EF4444",keywords:["cost","efficiency","lean","waste","budget","resource","tight","discipline","control","process","optimize","cut","reduce","productivity","output","performance","deliver","execution","operate","operation","frugal","spending"]},
+  {name:"AI",definition:"AI",color:"#06B6D4",keywords:["ai","artificial intelligence","automation","technology","digital","machine learning","data","tech","robot","automate","algorithm","tool","software","system","platform","innovate","innovation","transform","disrupt","future of work","chatgpt","llm"]},
+  {name:"Impact & Business Strategy",definition:"Impact & Business Strategy",color:"#22C55E",keywords:["impact","business","market","revenue","growth","compete","competition","customer","client","value","profit","margin","scale","expand","industry","position","brand","stakeholder","shareholder","invest","roi","result","outcome"]},
+  {name:"Self-cultivation",definition:"Self-cultivation",color:"#EAB308",keywords:["learn","learning","grow","growth","develop","development","skill","knowledge","read","study","improve","better","habit","practice","self","cultivation","education","training","upskill","career","potential","talent"]},
+  {name:"CCC",definition:"Communication, Community & Culture",color:"#EC4899",keywords:["ccc","communication","community","culture","value","principle","belief","commit","commitment","colleague","collaborate","cooperation","together","unity","spirit","ethos","norm","behavior","standard","expectation","character","code"]},
+  {name:"Attention to Intention",definition:"Attention to Intention",color:"#64748b",keywords:["intention","purpose","why","reason","mean","meaning","mindful","mindfulness","deliberate","conscious","aware","awareness","focus","priority","choice","align","alignment","cause","intentional","genuine","authentic"]},
+  {name:"Forward-looking",definition:"Forward-looking",color:"#7C3AED",keywords:["future","next","ahead","upcoming","trend","change","evolve","new","emerging","horizon","prepare","ready","opportunity","shift","anticipate","predict","forecast","disruption","adaptation","resilience","sustainable","sustainability"]}
 ];
-
-const TOPIC_INSIGHTS={
-  "Personal Reflection":"This question invites the Chairman to share a genuine personal story or turning point. Leaders who reflect openly build trust and psychological safety. Consider sharing a real moment of doubt, growth, or realization — the human behind the title matters.",
-  "Vision & Direction":"Employees need clarity on where TPC Thailand is heading. Paint a vivid picture of the future and connect near-term priorities to the long-term mission. Crisp, memorable framing here sustains motivation long after the session ends.",
-  "Stewardship & Leadership":"This touches on how leaders steward people and resources. Reinforce TPC Thailand's leadership philosophy — how authority, trust, and accountability are distributed. Concrete examples of leadership in action resonate more than principles alone.",
-  "Tightship":"This probes operational discipline and efficiency. Acknowledge the tension between cost discipline and growth investment — and explain how TPC Thailand navigates that balance. Specifics about what 'tightship' means day-to-day will ground the answer.",
-  "AI":"AI transformation is top of mind. Address both the opportunity (productivity, new capabilities) and the human dimension (how roles evolve, how people are supported). Honesty about what is still unknown builds more credibility than overpromising.",
-  "Impact & Business Strategy":"Zoom out to business strategy and market impact. Connect TPC Thailand's strategic moves to tangible outcomes — for customers, employees, and shareholders. A clear link between strategy and real impact helps employees see how their work creates value.",
-  "Self-cultivation":"Employees asking this often seek permission and guidance to invest in themselves. Share your own learning habits or how TPC Thailand creates space for personal growth. This is a powerful moment to model intellectual humility and lifelong learning.",
-  "CCC":"This question probes whether the organization's stated values are lived in practice. Give specific, recent examples of CCC in action — and acknowledge where the organization is still growing into its values. Authenticity here is everything.",
-  "Attention to Intention":"This invites reflection on whether actions match purpose. Explore the gap between intention and impact, and how TPC Thailand keeps the organization aligned with its deeper 'why'. Often one of the most resonant answers of the entire session.",
-  "Forward-looking":"Employees want help navigating uncertainty. Project confidence while being honest about unknowns — outline the signals TPC Thailand is watching, the bets being placed, and how the organization stays adaptive. Optimism grounded in specifics is most compelling."
-};
 
 function classifyQuestion(text){
   const lower=text.toLowerCase();
   const scored=TOPICS.map(t=>({...t,score:t.keywords.reduce((s,kw)=>s+(lower.includes(kw)?1:0),0)}));
   scored.sort((a,b)=>b.score-a.score);
-  return scored[0].score>0?scored[0]:TOPICS[Math.floor(Math.random()*TOPICS.length)];
+  return scored[0].score>0?scored[0]:TOPICS[0];
 }
 
 function PickerView({questions, updateQuestion, setRoute}){
@@ -283,8 +275,8 @@ function PickerView({questions, updateQuestion, setRoute}){
   const rotRef=useRef(0);
   const approved=questions.filter(q=>q.status==="approved");
 
-  const SEG_COLORS=['#8B5CF6','#22C55E','#F97316','#EF4444','#3B82F6','#EAB308','#e5e7eb','#06B6D4'];
-  const SEG_TEXT=['#fff','#fff','#fff','#fff','#fff','#111','#333','#fff'];
+  const SEG_COLORS=['#C4B5FD','#86EFAC','#FDC99B','#FCA5A5','#93C5FD','#FDE68A','#F9A8D4','#A5F3FC','#D9F99D','#E9D5FF'];
+  const SEG_TEXT=['#5B21B6','#166534','#9A3412','#991B1B','#1E40AF','#92400E','#9D174D','#155E75','#3F6212','#6B21A8'];
 
   const drawWheel=useRef(null);
   drawWheel.current=(rot,items)=>{
@@ -310,7 +302,7 @@ function PickerView({questions, updateQuestion, setRoute}){
       ctx.beginPath();ctx.moveTo(cx,cy);
       ctx.arc(cx,cy,r,sa,ea);ctx.closePath();
       ctx.fillStyle=SEG_COLORS[i%SEG_COLORS.length];ctx.fill();
-      ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();
+      ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;ctx.stroke();
       // label — word-wrapped full text
       ctx.save();ctx.translate(cx,cy);ctx.rotate(sa+arc/2);
       ctx.textAlign='right';ctx.textBaseline='middle';
@@ -386,8 +378,8 @@ function PickerView({questions, updateQuestion, setRoute}){
         rotRef.current=finalRot;
         drawWheel.current(finalRot,snap);
         setSpinning(false);setSelected(final);
-        const topic=classifyQuestion(final.text);
-        setAnalysis({topic:topic.name,color:topic.color,insight:TOPIC_INSIGHTS[topic.name]});
+        const t=classifyQuestion(final.text);
+        setAnalysis({name:t.name,definition:t.definition,color:t.color});
         updateQuestion(final.id,"picked").catch(console.error);
       }
     };
@@ -396,9 +388,11 @@ function PickerView({questions, updateQuestion, setRoute}){
 
   return <div style={{minHeight:"100vh",width:"100%",padding:"1.5rem 2rem",background:"#eef4f7"}}>
     <NavBack setRoute={setRoute}/>
-    <div style={{background:"#fff",borderRadius:18,padding:"2.5rem",boxShadow:"0 20px 50px rgba(15,23,42,0.08)",minHeight:"calc(100vh - 6rem)"}}>
+    <div style={{background:"#fff",borderRadius:18,padding:"2.5rem",boxShadow:"0 20px 50px rgba(15,23,42,0.08)",minHeight:"calc(100vh - 6rem)",position:"relative"}}>
+      {/* Logo top-right */}
+      <img src="/TPC_BrandSig_V_RGB_FC.png" alt="TPC" style={{position:"absolute",top:20,right:24,width:64,height:"auto"}}/>
       <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginBottom:"1.5rem"}}>
-        <h1 style={{fontSize:28,fontWeight:700,color:"#111",marginBottom:8}}>Spin Wheel</h1>
+        <h1 style={{fontSize:24,fontWeight:800,color:"#111",marginBottom:4,textAlign:"center"}}>TPC Thailand Community Townhall</h1>
         <p style={{color:"#555",margin:0}}>Spin to randomly select a question for display.</p>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"1.2fr 1fr",gap:"2rem",alignItems:"center"}}>
@@ -438,16 +432,12 @@ function PickerView({questions, updateQuestion, setRoute}){
           <div style={{background:"#f8fafc",borderRadius:18,padding:"1.75rem",border:"1px solid #e2e8f0"}}>
             <p style={{fontSize:13,color:"#64748b",textTransform:"uppercase",letterSpacing:1.2,marginBottom:12}}>AI Analysis</p>
             {analysis
-              ?<div style={{animation:"fadeUp 0.5s ease forwards"}}>
-                  <div style={{display:"inline-flex",alignItems:"center",gap:8,background:analysis.color,color:"white",padding:"6px 14px",borderRadius:20,fontSize:13,fontWeight:700,marginBottom:14,letterSpacing:0.5}}>
-                    <i className="ti ti-tag" style={{fontSize:14}}/>{analysis.topic}
-                  </div>
-                  <div style={{padding:18,borderRadius:16,background:"white",border:`2px solid ${analysis.color}22`,color:"#334155",fontSize:15,lineHeight:1.75}}>
-                    {analysis.insight}
-                  </div>
+              ?<div style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderRadius:14,background:"white",border:`2px solid ${analysis.color}50`,animation:"fadeUp 0.5s ease forwards"}}>
+                  <span style={{flexShrink:0,background:analysis.color,color:"white",padding:"6px 14px",borderRadius:20,fontSize:13,fontWeight:700,letterSpacing:0.3}}>{analysis.name}</span>
+                  <span style={{fontSize:14,color:"#475569",lineHeight:1.5}}>{analysis.definition}</span>
                 </div>
-              :<div style={{minHeight:140,padding:18,borderRadius:16,background:"white",border:"1px solid #e2e8f0",color:"#94a3b8",fontSize:14,display:"flex",alignItems:"center"}}>
-                After the wheel lands, this section will classify the question and suggest how the Chairman can best address it.
+              :<div style={{minHeight:80,padding:18,borderRadius:14,background:"white",border:"1px solid #e2e8f0",color:"#94a3b8",fontSize:14,display:"flex",alignItems:"center"}}>
+                After the wheel lands, the question will be classified by topic.
               </div>
             }
           </div>
