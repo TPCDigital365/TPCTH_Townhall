@@ -268,6 +268,7 @@ function PickerView({questions,setRoute}){
   const[picked,setPicked]=useState(null);
   const[analysis,setAnalysis]=useState("");
   const[analyzing,setAnalyzing]=useState(false);
+  const[showFS,setShowFS]=useState(false);
   const timerRef=useRef(null);
   const approved=questions.filter(q=>q.status==="approved");
   useEffect(()=>()=>clearTimeout(timerRef.current),[]);
@@ -289,7 +290,7 @@ function PickerView({questions,setRoute}){
 
   const spin=()=>{
     if(spinning||approved.length===0)return;
-    setPicked(null);setAnalysis("");setSpinning(true);
+    setPicked(null);setAnalysis("");setSpinning(true);setShowFS(false);
     const total=28+Math.floor(Math.random()*10);
     const finalIdx=Math.floor(Math.random()*approved.length);
     let step=0;
@@ -298,7 +299,7 @@ function PickerView({questions,setRoute}){
       const delay=55+Math.pow(step/total,2.2)*500;
       if(step>=total){
         const final=approved[finalIdx];
-        setDisplayed(final);setPicked(final);setSpinning(false);
+        setDisplayed(final);setPicked(final);setSpinning(false);setShowFS(true);
         analyzeQ(final.text);
       }else{
         setDisplayed(approved[Math.floor(Math.random()*approved.length)]);
@@ -309,6 +310,16 @@ function PickerView({questions,setRoute}){
   };
 
   return <div style={{maxWidth:620,margin:"0 auto",padding:"1.5rem"}}>
+    {showFS&&picked&&<div style={{position:"fixed",top:0,left:0,width:"100vw",height:"100vh",background:"linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:9999,padding:"4vw",boxSizing:"border-box",cursor:"pointer"}} onClick={()=>setShowFS(false)}>
+      <div style={{textAlign:"center",maxWidth:1100,width:"100%"}}>
+        <div style={{display:"inline-flex",alignItems:"center",gap:10,background:"rgba(255,255,255,0.1)",border:"1px solid rgba(255,255,255,0.2)",padding:"8px 24px",borderRadius:50,marginBottom:"3rem"}}>
+          <i className="ti ti-check-circle" style={{color:"#a5f3fc",fontSize:18}}/>
+          <span style={{color:"#a5f3fc",fontSize:14,fontWeight:600,letterSpacing:2,textTransform:"uppercase"}}>Question Selected</span>
+        </div>
+        <p style={{fontSize:"clamp(28px,4.5vw,72px)",fontWeight:800,color:"#ffffff",lineHeight:1.4,margin:"0 0 3rem",textShadow:"0 4px 40px rgba(0,0,0,0.4)"}}>{picked.text}</p>
+        <p style={{color:"rgba(255,255,255,0.35)",fontSize:14}}>Tap anywhere to close</p>
+      </div>
+    </div>}
     <NavBack setRoute={setRoute}/>
     <div style={{textAlign:"center",marginBottom:"1.75rem"}}>
       <h1 style={{fontSize:22,fontWeight:700,color:"#111",marginBottom:6}}>Random Question Picker</h1>
@@ -317,13 +328,16 @@ function PickerView({questions,setRoute}){
     <div style={{background:picked?BRAND+"10":"#f9fafb",border:`${picked?"2px":"1px"} solid ${picked?BRAND:"#e5e7eb"}`,borderRadius:16,padding:"2rem",minHeight:140,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"1.5rem",transition:"all 0.4s",textAlign:"center"}}>
       {displayed
         ?<p style={{fontSize:19,fontWeight:picked?600:400,color:"#111",lineHeight:1.75}}>{displayed.text}</p>
-        :<p style={{color:"#bbb",fontSize:14}}>Press Spin to randomly pick an approved question</p>
+        :<p style={{color:"#bbb",fontSize:14}}>Press Spin to randomly pick a question</p>
       }
     </div>
-    {picked&&<div style={{textAlign:"center",marginBottom:"1rem"}}>
+    {picked&&<div style={{textAlign:"center",marginBottom:"1rem",display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap"}}>
       <span style={{display:"inline-flex",alignItems:"center",gap:6,background:BRAND+"15",color:BRAND,padding:"5px 14px",borderRadius:20,fontSize:12,fontWeight:600}}>
         <i className="ti ti-check-circle"/> Question Selected
       </span>
+      <button onClick={()=>setShowFS(true)} style={{display:"inline-flex",alignItems:"center",gap:6,background:BRAND,color:"white",padding:"5px 14px",borderRadius:20,fontSize:12,fontWeight:600,border:"none",cursor:"pointer"}}>
+        <i className="ti ti-arrows-maximize"/> Show Fullscreen
+      </button>
     </div>}
     <div style={{textAlign:"center",marginBottom:"1.75rem"}}>
       <button className="btn" onClick={spin} disabled={spinning||approved.length===0}
@@ -348,7 +362,7 @@ function PickerView({questions,setRoute}){
     </div>}
     {approved.length===0&&<div style={{textAlign:"center",padding:"1.5rem",background:"#f9fafb",borderRadius:10,marginTop:"0.5rem"}}>
       <i className="ti ti-alert-circle" style={{fontSize:32,color:"#ccc",display:"block",marginBottom:"0.5rem"}}/>
-      <p style={{fontSize:13,color:"#888"}}>No approved questions yet. Open Admin Panel to approve some.</p>
+      <p style={{fontSize:13,color:"#888"}}>No questions available yet. Open Admin Panel to review some.</p>
     </div>}
   </div>;
 }

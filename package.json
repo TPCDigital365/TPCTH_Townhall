@@ -1,0 +1,12 @@
+{
+  "name": "tpc-townhall-setup",
+  "version": "1.0.0",
+  "description": "Setup script for TPC Townhall Supabase table",
+  "main": "setup-supabase.js",
+  "scripts": {
+    "setup": "node setup-supabase.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  }
+}
